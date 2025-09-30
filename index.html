@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MoodStream - Share Your Mood</title>
+  <style>
+    /* Base styles for minimalist, modern design */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      color: #333;
+      line-height: 1.6;
+    }
+
+    /* Header styles */
+    .header {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    }
+    
+    .user-controls {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    
+    .nickname-input {
+      padding: 0.5rem 1rem;
+      border: 2px solid #3498db;
+      border-radius: 20px;
+      font-size: 0.875rem;
+      width: 120px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+    
+    .nickname-input:focus {
+      border-color: #2980b9;
+      box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+    }
+    
+    .nickname-input::placeholder {
+      color: #7f8c8d;
+    }
+
+    .title {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #2c3e50;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .status {
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .status.connected {
+      background: rgba(46, 204, 113, 0.1);
+      color: #27ae60;
+    }
+
+    .status.connecting {
+      background: rgba(243, 156, 18, 0.1);
+      color: #d35400;
+    }
+
+    .status.error {
+      background: rgba(231, 76, 60, 0.1);
+      color: #c0392b;
+    }
+
+    .status-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .status-indicator.connected {
+      background: #27ae60;
+      box-shadow: 0 0 8px #2ecc71;
+    }
+
+    .status-indicator.connecting {
+      background: #f39c12;
+      animation: pulse 1.5s infinite;
+    }
+
+    .status-indicator.error {
+      background: #e74c3c;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 0.4; }
+      100% { opacity: 1; }
+    }
+
+    /* Main content layout */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 2rem;
+      gap: 2rem;
+    }
+
+    /* Emoji selector section */
+    .emoji-selector {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .section-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: #2c3e50;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 1rem;
+    }
+
+    .emoji-button {
+      aspect-ratio: 1;
+      font-size: 2rem;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(240, 240, 240, 0.8);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      border: 2px solid transparent;
+    }
+
+    .emoji-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .emoji-button:active {
+      transform: translateY(0);
+    }
+
+    .emoji-button.selected {
+      border-color: #3498db;
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+      background: rgba(52, 152, 219, 0.1);
+    }
+
+    /* Mood display section */
+    .mood-display {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      flex: 1;
+    }
+
+    .mood-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .mood-item {
+      background: rgba(240, 240, 240, 0.8);
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+      transition: all 0.2s ease;
+      position: relative;
+      border: 2px solid transparent;
+    }
+
+    .mood-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    .user-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      margin: 0 auto 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 1.25rem;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .mood-emoji {
+      font-size: 2rem;
+      margin: 0.5rem 0;
+      display: block;
+    }
+
+    .user-id {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #2c3e50;
+      margin-bottom: 0.25rem;
+    }
+
+    .timestamp {
+      font-size: 0.75rem;
+      color: #7f8c8d;
+    }
+
+    .mood-direction {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      font-size: 1.25rem;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mood-direction.improving {
+      background: rgba(46, 204, 113, 0.2);
+      color: #27ae60;
+    }
+
+    .mood-direction.worsening {
+      background: rgba(231, 76, 60, 0.2);
+      color: #e74c3c;
+    }
+
+    .mood-direction.neutral {
+      background: rgba(149, 165, 166, 0.2);
+      color: #7f8c8d;
+    }
+
+    /* Responsive design */
+    @media (max-width: 768px) {
+      .header {
+        padding: 1rem;
+      }
+
+      .title {
+        font-size: 1.25rem;
+      }
+
+      .main-content {
+        padding: 1rem;
+      }
+
+      .emoji-selector,
+      .mood-display {
+        padding: 1rem;
+      }
+
+      .emoji-grid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 0.75rem;
+      }
+
+      .mood-grid {
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        gap: 0.75rem;
+      }
+
+      .user-avatar {
+        width: 40px;
+        height: 40px;
+        font-size: 1rem;
+      }
+
+      .mood-emoji {
+        font-size: 1.75rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .emoji-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+
+      .mood-grid {
+        grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+      }
+
+      .section-title {
+        font-size: 1.1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">
+      <span>😊</span>
+      <span>MoodStream</span>
+    </div>
+    <div class="user-controls">
+      <input type="text" id="nicknameInput" class="nickname-input" placeholder="Your nickname..." maxlength="15">
+      <div class="status" id="status">
+        <span class="status-indicator connecting" id="statusIndicator"></span>
+        <span id="statusText">Connecting...</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="emoji-selector">
+      <div class="section-title">
+        <span>🎯</span>
+        <span>How are you feeling?</span>
+      </div>
+      <div class="emoji-grid" id="emojiGrid">
+        <!-- Emoji buttons will be added here by JavaScript -->
+      </div>
+    </div>
+
+    <div class="mood-display">
+      <div class="section-title">
+        <span>📊</span>
+        <span>Current Moods (Last Hour)</span>
+      </div>
+      <div class="mood-grid" id="moodGrid">
+        <!-- Mood items will be added here by JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      createLightNode,
+      ReliableChannel,
+      HealthStatus,
+    } from 'https://unpkg.com/@waku/sdk@0.0.35-4d5c152.0/bundle/index.js';
+
+    // Define protobuf schema for mood messages
+    const protoSchema = `
+      syntax = "proto3";
+      message MoodMessage {
+        uint64 timestamp = 1;
+        string userId = 2;
+        string emoji = 3;
+        string previousEmoji = 4;  // For tracking mood direction
+      }
+    `;
+
+    /**
+     * MoodStream - A minimalist application for sharing moods using Waku Reliable Channels
+     * This class encapsulates all functionality for the mood tracking application
+     */
+    class MoodStream {
+      /**
+       * Initialize the MoodStream application
+       */
+      constructor() {
+        // Waku-related properties
+        this.node = null;
+        this.reliableChannel = null;
+        
+        // Application configuration
+        this.contentTopic = '/moodstream/1/moods/proto';
+        this.channelName = 'moodstream-main';
+        
+        // User identification
+        this.nickname = this.getNickname();
+        this.userId = this.nickname; // Use nickname as user ID
+        
+        // State management
+        this.moods = new Map(); // Store all moods with timestamps
+        this.userEmojiHistory = new Map(); // Track each user's previous emoji for direction
+        
+        // UI elements
+        this.statusElement = document.getElementById('statusText');
+        this.statusIndicator = document.getElementById('statusIndicator');
+        this.emojiGrid = document.getElementById('emojiGrid');
+        this.moodGrid = document.getElementById('moodGrid');
+        this.nicknameInput = document.getElementById('nicknameInput');
+        
+        // Set the current nickname in the input field
+        if (this.nicknameInput) {
+          this.nicknameInput.value = this.nickname;
+          
+          // Add event listener for nickname changes
+          this.nicknameInput.addEventListener('change', (e) => {
+            this.updateNickname(e.target.value);
+          });
+          
+          // Also handle Enter key for nickname input
+          this.nicknameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              this.updateNickname(e.target.value);
+              e.target.blur(); // Remove focus
+            }
+          });
+        }
+        
+        // Mood configuration
+        this.moodEmojis = [
+          '😫', '😢', '😔', '😐', '🙂',
+          '😊', '😄', '😁', '😍', '🤩'
+        ];
+        
+        // Initialize the application
+        this.init();
+      }
+      
+      /**
+       * Word lists for generating 2-word nicknames
+       */
+      adjectiveList = [
+        'Happy', 'Sunny', 'Bright', 'Calm', 'Cool', 'Epic', 'Swift', 'Bold', 'Brave', 'Clever',
+        'Crisp', 'Dandy', 'Dazzling', 'Dreamy', 'Eager', 'Easy', 'Fancy', 'Fierce', 'Fine', 'Funky',
+        'Gentle', 'Happy', 'Hasty', 'Hearty', 'Jolly', 'Keen', 'Kind', 'Lively', 'Lucky', 'Merry',
+        'Mighty', 'Neat', 'Nice', 'Peppy', 'Quick', 'Ready', 'Sharp', 'Silly', 'Sleek', 'Smart',
+        'Snappy', 'Sonic', 'Spiffy', 'Stellar', 'Swift', 'Tidy', 'Trendy', 'Vivid', 'Witty', 'Zesty'
+      ];
+      
+      nounList = [
+        'Bear', 'Bird', 'Cat', 'Dog', 'Duck', 'Fish', 'Fox', 'Frog', 'Goat', 'Hawk',
+        'Lion', 'Mole', 'Mouse', 'Owl', 'Panda', 'Pig', 'Rat', 'Seal', 'Shark', 'Sheep',
+        'Snake', 'Tiger', 'Wolf', 'Ant', 'Bat', 'Bee', 'Camel', 'Crab', 'Crow', 'Deer',
+        'Dove', 'Eagle', 'Elk', 'Fawn', 'Gull', 'Hare', 'Heron', 'Jay', 'Lamb', 'Lark',
+        'Mare', 'Mink', 'Moth', 'Newt', 'Ox', 'Pony', 'Raven', 'Ray', 'Sparrow', 'Swan'
+      ];
+      
+      /**
+       * Generate a random 2-word nickname using adjectives and nouns
+       * @returns {string} Generated nickname (e.g., "Happy Bear")
+       */
+      generateNickname() {
+        const adj = this.adjectiveList[Math.floor(Math.random() * this.adjectiveList.length)];
+        const noun = this.nounList[Math.floor(Math.random() * this.nounList.length)];
+        return adj + ' ' + noun;
+      }
+      
+      /**
+       * Get user nickname from localStorage or generate a default
+       * @returns {string} User nickname
+       */
+      getNickname() {
+        try {
+          // Try to get nickname from localStorage
+          let nickname = localStorage.getItem('moodstream-nickname');
+          
+          // If no nickname stored, create a 2-word nickname
+          if (!nickname) {
+            nickname = this.generateNickname();
+            this.saveNickname(nickname);
+          }
+          
+          return nickname;
+        } catch (error) {
+          console.warn('Could not access localStorage:', error);
+          // Fallback to generated nickname
+          return this.generateNickname();
+        }
+      }
+      
+      /**
+       * Save nickname to localStorage
+       * @param {string} nickname - The nickname to save
+       */
+      saveNickname(nickname) {
+        try {
+          localStorage.setItem('moodstream-nickname', nickname);
+        } catch (error) {
+          console.warn('Could not save nickname to localStorage:', error);
+        }
+      }
+      
+      /**
+       * Update the nickname in the application
+       * @param {string} nickname - The new nickname
+       */
+      updateNickname(nickname) {
+        if (!nickname || nickname.trim() === '') {
+          return;
+        }
+        
+        nickname = nickname.trim().substring(0, 15); // Limit to 15 characters
+        
+        this.nickname = nickname;
+        this.userId = nickname;
+        this.saveNickname(nickname);
+        
+        // Update the input field value
+        if (this.nicknameInput) {
+          this.nicknameInput.value = nickname;
+        }
+        
+        console.log('Nickname updated to:', nickname);
+      }
+      
+      /**
+       * Initialize the application by setting up Waku and UI
+       */
+      async init() {
+        try {
+          // Initialize Protobuf
+          this.initProtobuf();
+          
+          // Setup the UI
+          this.setupUI();
+          
+          // Initialize Waku node and reliable channel
+          await this.initWaku();
+          
+        } catch (error) {
+          console.error('Failed to initialize MoodStream:', error);
+          this.updateStatus('Initialization failed', 'error');
+        }
+      }
+      
+      /**
+       * Initialize Protobuf for message serialization
+       */
+      initProtobuf() {
+        // Parse the protobuf schema
+        const root = window.protobuf.parse(protoSchema).root;
+        this.MoodMessage = root.lookupType('MoodMessage');
+      }
+      
+      /**
+       * Setup the user interface elements
+       */
+      setupUI() {
+        // Create emoji buttons
+        this.moodEmojis.forEach(emoji => {
+          const button = document.createElement('button');
+          button.className = 'emoji-button';
+          button.textContent = emoji;
+          button.title = `Select ${emoji} mood`;
+          button.addEventListener('click', () => this.handleEmojiClick(emoji));
+          this.emojiGrid.appendChild(button);
+        });
+        
+        // Initialize with empty mood grid
+        this.updateMoodDisplay();
+      }
+      
+      /**
+       * Handle emoji button click
+       * @param {string} emoji - The selected emoji
+       */
+      handleEmojiClick(emoji) {
+        // Find the button and add visual feedback
+        const buttons = this.emojiGrid.querySelectorAll('.emoji-button');
+        buttons.forEach(btn => btn.classList.remove('selected'));
+        
+        const selectedButton = Array.from(buttons).find(btn => btn.textContent === emoji);
+        if (selectedButton) {
+          selectedButton.classList.add('selected');
+          
+          // Remove selection after a short delay
+          setTimeout(() => {
+            selectedButton.classList.remove('selected');
+          }, 300);
+        }
+        
+        // Send the mood
+        this.sendMood(emoji);
+      }
+      
+      /**
+       * Initialize Waku node and reliable channel
+       */
+      async initWaku() {
+        this.updateStatus('Connecting to network...', 'connecting');
+        
+        try {
+          // Create Waku light node
+          this.node = await createLightNode({
+            defaultBootstrap: true
+          });
+          
+          // Create encoder and decoder for our content topic
+          const encoder = this.node.createEncoder({ contentTopic: this.contentTopic });
+          const decoder = this.node.createDecoder({ contentTopic: this.contentTopic });
+          
+          // Create reliable channel
+          this.reliableChannel = await ReliableChannel.create(
+            this.node,
+            this.channelName,
+            this.userId,
+            encoder,
+            decoder
+          );
+          
+          // Setup event listeners
+          this.setupEventListeners();
+          
+          // Start the node
+          await this.node.start();
+          
+          // Monitor connection status
+          this.node.events.addEventListener("waku:health", (event) => {
+            this.handleHealthChange(event.detail);
+          });
+          
+          // Initial status check
+          this.updateConnectionStatus();
+          
+        } catch (error) {
+          console.error('Failed to initialize Waku:', error);
+          this.updateStatus('Connection failed', 'error');
+        }
+      }
+      
+      /**
+       * Setup event listeners for Waku and UI
+       */
+      setupEventListeners() {
+        // Listen for incoming mood messages
+        this.reliableChannel.addEventListener("message-received", (event) => {
+          this.handleIncomingMood(event.detail);
+        });
+        
+        // Listen for message send events
+        this.reliableChannel.addEventListener("message-sent", (event) => {
+          console.log('Mood message sent:', event.detail);
+        });
+        
+        // Listen for message acknowledgment
+        this.reliableChannel.addEventListener("message-acknowledged", (event) => {
+          console.log('Mood message acknowledged:', event.detail);
+        });
+        
+        // Listen for send errors
+        this.reliableChannel.addEventListener("sending-message-irrecoverable-error", (event) => {
+          console.error('Failed to send mood message:', event.detail.error);
+          this.updateStatus('Send failed', 'error');
+          setTimeout(() => this.updateStatus('Connected', 'connected'), 3000);
+        });
+      }
+      
+      /**
+       * Handle health status changes from Waku node
+       * @param {HealthStatus} healthStatus - The new health status
+       */
+      handleHealthChange(healthStatus) {
+        this.updateConnectionStatus(healthStatus);
+      }
+      
+      /**
+       * Update the connection status display
+       * @param {HealthStatus} healthStatus - Optional health status
+       */
+      updateConnectionStatus(healthStatus) {
+        const status = healthStatus || this.node?.health || 'Unhealthy';
+        
+        if (status === HealthStatus.SufficientlyHealthy) {
+          this.updateStatus('Connected', 'connected');
+        } else if (status === HealthStatus.MinimallyHealthy) {
+          this.updateStatus('Connecting...', 'connecting');
+        } else {
+          this.updateStatus('Disconnected', 'error');
+        }
+      }
+      
+      /**
+       * Update the status display
+       * @param {string} text - Status text to display
+       * @param {string} statusType - Type of status (connected, connecting, error)
+       */
+      updateStatus(text, statusType) {
+        this.statusElement.textContent = text;
+        
+        // Update indicator class
+        this.statusIndicator.className = `status-indicator ${statusType}`;
+      }
+      
+      /**
+       * Send a mood message via reliable channel
+       * @param {string} emoji - The emoji representing the mood
+       */
+      sendMood(emoji) {
+        if (!this.reliableChannel) {
+          this.updateStatus('Not connected', 'error');
+          setTimeout(() => this.updateStatus('Connecting...', 'connecting'), 2000);
+          return;
+        }
+        
+        try {
+          // Get previous emoji for this user if available
+          const previousEmoji = this.userEmojiHistory.get(this.userId) || '';
+          
+          // Create the mood message
+          const message = {
+            timestamp: Date.now(),
+            userId: this.userId,
+            emoji: emoji,
+            previousEmoji: previousEmoji
+          };
+          
+          // Encode with Protobuf
+          const protoMessage = this.MoodMessage.create(message);
+          const payload = this.MoodMessage.encode(protoMessage).finish();
+          
+          // Send the message
+          const messageId = this.reliableChannel.send(payload);
+          
+          // Update local history
+          this.userEmojiHistory.set(this.userId, emoji);
+          
+          console.log('Sent mood:', message);
+          
+        } catch (error) {
+          console.error('Failed to send mood:', error);
+          this.updateStatus('Send failed', 'error');
+          setTimeout(() => this.updateStatus('Connected', 'connected'), 3000);
+        }
+      }
+      
+      /**
+       * Handle incoming mood message
+       * @param {Object} wakuMessage - The received Waku message
+       */
+      handleIncomingMood(wakuMessage) {
+        try {
+          // Decode the protobuf message
+          const decodedMessage = this.MoodMessage.decode(wakuMessage.payload);
+          
+          const newMood = {
+            timestamp: Number(decodedMessage.timestamp),
+            userId: decodedMessage.userId,
+            emoji: decodedMessage.emoji,
+            previousEmoji: decodedMessage.previousEmoji
+          };
+          
+          // Check if we already have a mood for this user
+          const existingMood = this.moods.get(newMood.userId);
+          
+          // Only update if this is a new user or the new mood is more recent
+          if (!existingMood || newMood.timestamp > existingMood.timestamp) {
+            // Store the mood
+            this.moods.set(newMood.userId, newMood);
+            
+            // Update the display
+            this.updateMoodDisplay();
+            
+            console.log('Received mood:', newMood);
+          } else {
+            console.log('Ignored older mood message from', newMood.userId,
+                       'Current:', existingMood.timestamp, 'New:', newMood.timestamp);
+          }
+          
+        } catch (error) {
+          console.error('Failed to process incoming mood:', error);
+        }
+      }
+      
+      /**
+       * Update the mood display grid with recent moods
+       */
+      updateMoodDisplay() {
+        // Clear current grid
+        this.moodGrid.innerHTML = '';
+        
+        // Get current time for filtering
+        const now = Date.now();
+        const oneHourAgo = now - (60 * 60 * 1000); // 1 hour in milliseconds
+        
+        // Filter moods to only include those from the last hour
+        const recentMoods = Array.from(this.moods.values())
+          .filter(mood => mood.timestamp >= oneHourAgo)
+          .sort((a, b) => b.timestamp - a.timestamp); // Sort by newest first
+        
+        // Create mood items for each recent mood
+        recentMoods.forEach(mood => {
+          const moodItem = this.createMoodItem(mood);
+          this.moodGrid.appendChild(moodItem);
+        });
+        
+        // Show message if no moods
+        if (recentMoods.length === 0) {
+          const emptyMessage = document.createElement('div');
+          emptyMessage.textContent = 'No moods in the last hour';
+          emptyMessage.style.gridColumn = '1 / -1';
+          emptyMessage.style.textAlign = 'center';
+          emptyMessage.style.color = '#7f8c8d';
+          emptyMessage.style.padding = '2rem';
+          this.moodGrid.appendChild(emptyMessage);
+        }
+      }
+      
+      /**
+       * Create a mood item element for the grid
+       * @param {Object} mood - The mood data
+       * @returns {HTMLElement} The created mood item element
+       */
+      createMoodItem(mood) {
+        const moodItem = document.createElement('div');
+        moodItem.className = 'mood-item';
+        
+        // Create user avatar from initials of 2-word nickname
+        // Split by space and take first character of each word, up to 2 characters
+        const words = mood.userId.split(' ');
+        const initials = words
+          .map(word => word.charAt(0).toUpperCase())
+          .join('')
+          .substring(0, 2); // Ensure maximum of 2 characters
+        
+        const userInitial = initials;
+        const userAvatar = document.createElement('div');
+        userAvatar.className = 'user-avatar';
+        userAvatar.textContent = userInitial;
+        
+        // Create mood emoji
+        const moodEmoji = document.createElement('div');
+        moodEmoji.className = 'mood-emoji';
+        moodEmoji.textContent = mood.emoji;
+        
+        // Create user ID display
+        const userIdElement = document.createElement('div');
+        userIdElement.className = 'user-id';
+        userIdElement.textContent = mood.userId;
+        
+        // Create timestamp
+        const timestampElement = document.createElement('div');
+        timestampElement.className = 'timestamp';
+        timestampElement.textContent = this.formatTimeAgo(mood.timestamp);
+        
+        // Create mood direction indicator
+        const directionElement = this.getMoodDirectionElement(mood);
+        
+        // Assemble the item
+        moodItem.appendChild(userAvatar);
+        moodItem.appendChild(moodEmoji);
+        moodItem.appendChild(userIdElement);
+        moodItem.appendChild(timestampElement);
+        if (directionElement) {
+          moodItem.appendChild(directionElement);
+        }
+        
+        return moodItem;
+      }
+      
+      /**
+       * Get the mood direction element based on current and previous emoji
+       * @param {Object} mood - The mood data
+       * @returns {HTMLElement|null} The direction element or null
+       */
+      getMoodDirectionElement(mood) {
+        // Skip direction for our own mood (no previous)
+        if (mood.userId === this.userId && !mood.previousEmoji) {
+          return null;
+        }
+        
+        // Define emoji sentiment values (0-9, from worst to best)
+        const emojiValues = {
+          '😫': 0, '😢': 1, '😔': 2, '😐': 3, '🙂': 4,
+          '😊': 5, '😄': 6, '😁': 7, '😍': 8, '🤩': 9
+        };
+        
+        const currentValue = emojiValues[mood.emoji] || 4; // Default to neutral
+        const previousValue = emojiValues[mood.previousEmoji] || 4;
+        
+        let directionElement = null;
+        
+        if (currentValue > previousValue) {
+          // Mood improving
+          directionElement = document.createElement('div');
+          directionElement.className = 'mood-direction improving';
+          directionElement.textContent = '↗️';
+          directionElement.title = 'Mood improving';
+        } else if (currentValue < previousValue) {
+          // Mood worsening
+          directionElement = document.createElement('div');
+          directionElement.className = 'mood-direction worsening';
+          directionElement.textContent = '↘️';
+          directionElement.title = 'Mood worsening';
+        } else {
+          // Mood neutral
+          directionElement = document.createElement('div');
+          directionElement.className = 'mood-direction neutral';
+          directionElement.textContent = '➡️';
+          directionElement.title = 'Mood stable';
+        }
+        
+        return directionElement;
+      }
+      
+      /**
+       * Format timestamp as time ago string
+       * @param {number} timestamp - The timestamp to format
+       * @returns {string} Formatted time ago string
+       */
+      formatTimeAgo(timestamp) {
+        const now = Date.now();
+        const diff = now - timestamp;
+        const minutes = Math.floor(diff / (1000 * 60));
+        const hours = Math.floor(diff / (1000 * 60 * 60));
+        
+        if (minutes < 1) {
+          return 'Just now';
+        } else if (minutes < 60) {
+          return `${minutes}m ago`;
+        } else {
+          return `${hours}h ago`;
+        }
+      }
+    }
+    
+    // Initialize the application when DOM is loaded
+    document.addEventListener('DOMContentLoaded', () => {
+      new MoodStream();
+    });
+  </script>
+
+  <!-- Load ProtobufJS library -->
+  <script src="https://cdn.jsdelivr.net/npm/protobufjs@7.5.3/dist/protobuf.min.js"></script>
+</body>
+</html>
